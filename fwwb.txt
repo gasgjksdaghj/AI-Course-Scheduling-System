@@ -1,0 +1,265 @@
+--本文件为数据库文件，将本文件后缀名改为.sql即可运行
+-- 创建数据库
+CREATE DATABASE IF NOT EXISTS school_scheduling;
+USE school_scheduling;
+
+-- 1. 校区表 (campus)
+CREATE TABLE IF NOT EXISTS campus (
+    campus_id INT AUTO_INCREMENT PRIMARY KEY,
+    campus_name VARCHAR(255) NOT NULL
+);
+
+-- 2. 教学楼表 (teaching_buildings)
+CREATE TABLE IF NOT EXISTS teaching_buildings (
+    building_id INT AUTO_INCREMENT PRIMARY KEY,
+    building_name VARCHAR(255) NOT NULL,
+    campus_id INT NOT NULL,
+    FOREIGN KEY (campus_id) REFERENCES campus(campus_id)
+);
+
+-- 3. 教室表 (classrooms)
+CREATE TABLE IF NOT EXISTS classrooms (
+    classroom_id INT AUTO_INCREMENT PRIMARY KEY,
+    room_number VARCHAR(50) NOT NULL,
+    building_id INT NOT NULL,
+    capacity INT NOT NULL,
+    campus_id INT NOT NULL,
+    FOREIGN KEY (building_id) REFERENCES teaching_buildings(building_id),
+    FOREIGN KEY (campus_id) REFERENCES campus(campus_id)
+);
+
+-- 4. 学生表 (students)
+CREATE TABLE IF NOT EXISTS students (
+    student_id VARCHAR(20) PRIMARY KEY,
+    student_name VARCHAR(255) NOT NULL,
+    grade VARCHAR(50) NOT NULL,
+    semester VARCHAR(50) NOT NULL,
+    department VARCHAR(255) NOT NULL,
+    major VARCHAR(255) NOT NULL,
+    major_direction VARCHAR(255) NOT NULL,
+    class VARCHAR(50) NOT NULL,
+    campus_id INT NOT NULL,
+    FOREIGN KEY (campus_id) REFERENCES campus(campus_id)
+);
+
+-- 5. 教师表 (teachers)
+CREATE TABLE IF NOT EXISTS teachers (
+    teacher_id INT AUTO_INCREMENT PRIMARY KEY,
+    teacher_name VARCHAR(255) NOT NULL,
+    department VARCHAR(255) NOT NULL,
+    max_daily_hours INT NOT NULL,
+    max_weekly_hours INT NOT NULL,
+    max_morning_hours INT NOT NULL,
+    max_afternoon_hours INT NOT NULL,
+    campus_id INT NOT NULL,
+    FOREIGN KEY (campus_id) REFERENCES campus(campus_id)
+);
+
+-- 6. 班级表 (class)
+CREATE TABLE IF NOT EXISTS class (
+    class_id INT AUTO_INCREMENT PRIMARY KEY,
+    class_name VARCHAR(255) NOT NULL
+);
+
+-- 7. 课程表 (courses)
+CREATE TABLE IF NOT EXISTS courses (
+    course_id INT AUTO_INCREMENT PRIMARY KEY,
+    course_year INT NOT NULL,
+    course_term INT NOT NULL,
+    course_name VARCHAR(255) NOT NULL,
+    course_type VARCHAR(50) NOT NULL,
+    course_characterist VARCHAR(50) NOT NULL,
+    course_week VARCHAR(50) NOT NULL,
+    credit_hours FLOAT NOT NULL,
+    is_experiment BOOLEAN NOT NULL,
+    is_sports BOOLEAN NOT NULL,
+    is_theory BOOLEAN NOT NULL,
+    is_computer BOOLEAN NOT NULL,
+    weekly_hours INT NOT NULL,
+    priority INT NOT NULL
+);
+
+-- 8. 教学班表 (teaching_classes)
+CREATE TABLE IF NOT EXISTS teaching_classes (
+    teaching_class_id INT AUTO_INCREMENT PRIMARY KEY,
+    course_id INT NOT NULL,
+    teacher_id INT NOT NULL,
+    classroom_id INT NOT NULL,
+    classroom_size INT NOT NULL,
+    class_id INT NOT NULL,
+    start_section INT NOT NULL,
+    is_consecutive BOOLEAN NOT NULL,
+    is_double_week BOOLEAN NOT NULL,
+    campus_id INT NOT NULL,
+    FOREIGN KEY (course_id) REFERENCES courses(course_id),
+    FOREIGN KEY (teacher_id) REFERENCES teachers(teacher_id),
+    FOREIGN KEY (classroom_id) REFERENCES classrooms(classroom_id),
+    FOREIGN KEY (class_id) REFERENCES class(class_id),
+    FOREIGN KEY (campus_id) REFERENCES campus(campus_id)
+);
+
+-- 9. 排课策略表 (scheduling_strategies)
+CREATE TABLE IF NOT EXISTS scheduling_strategies (
+    strategy_id INT AUTO_INCREMENT PRIMARY KEY,
+    strategy_name VARCHAR(255) NOT NULL,
+    teacher_location_concentration BOOLEAN NOT NULL,
+    classroom_capacity_matching BOOLEAN NOT NULL,
+    time_constraint BOOLEAN NOT NULL,
+    special_course_display BOOLEAN NOT NULL
+);
+
+-- 10. 排课记录表 (scheduling_records)
+CREATE TABLE IF NOT EXISTS scheduling_records (
+    record_id INT AUTO_INCREMENT PRIMARY KEY,
+    teaching_class_id INT NOT NULL,
+    day_of_week INT NOT NULL,
+    section INT NOT NULL,
+    is_manual BOOLEAN NOT NULL,
+    is_success BOOLEAN NOT NULL,
+    reason VARCHAR(255),
+    FOREIGN KEY (teaching_class_id) REFERENCES teaching_classes(teaching_class_id)
+);
+
+-- 11. 用户登录表 (user_login)
+CREATE TABLE IF NOT EXISTS user_login (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(255) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    user_role VARCHAR(50) NOT NULL,
+    related_id INT NOT NULL,
+    FOREIGN KEY (related_id) REFERENCES students(student_id) ON DELETE CASCADE,
+    FOREIGN KEY (related_id) REFERENCES teachers(teacher_id) ON DELETE CASCADE,
+    CHECK (user_role IN ('学生', '教师', '管理员'))
+);
+
+-- 12. 学生-课程关联表 (Student_Course)
+CREATE TABLE IF NOT EXISTS Student_Course (
+    student_course_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id VARCHAR(20) NOT NULL,
+    course_id INT NOT NULL,
+    FOREIGN KEY (student_id) REFERENCES students(student_id),
+    FOREIGN KEY (course_id) REFERENCES courses(course_id)
+);
+
+-- 13. 教师-课程关联表 (Teacher_Course)
+CREATE TABLE IF NOT EXISTS Teacher_Course (
+    teacher_course_id INT AUTO_INCREMENT PRIMARY KEY,
+    teacher_id INT NOT NULL,
+    course_id INT NOT NULL,
+    FOREIGN KEY (teacher_id) REFERENCES teachers(teacher_id),
+    FOREIGN KEY (course_id) REFERENCES courses(course_id)
+);
+
+-- 14. 排课策略-课程关联表 (SchedulingStrategy_Course)
+CREATE TABLE IF NOT EXISTS SchedulingStrategy_Course (
+    strategy_course_id INT AUTO_INCREMENT PRIMARY KEY,
+    strategy_id INT NOT NULL,
+    course_id INT NOT NULL,
+    FOREIGN KEY (strategy_id) REFERENCES scheduling_strategies(strategy_id),
+    FOREIGN KEY (course_id) REFERENCES courses(course_id)
+);
+
+-- 15. 班级-课程关联表 (Class_Course)
+CREATE TABLE IF NOT EXISTS Class_Course (
+    class_course_id INT AUTO_INCREMENT PRIMARY KEY,
+    class_id INT NOT NULL,
+    course_id INT NOT NULL,
+    FOREIGN KEY (class_id) REFERENCES class(class_id),
+    FOREIGN KEY (course_id) REFERENCES courses(course_id)
+);
+
+
+-- ------------------------
+-- 数据填充
+-- ------------------------
+
+-- 校区表数据
+INSERT INTO campus (campus_name) VALUES
+('主校区'),
+('分校区A'),
+('分校区B');
+
+-- 教学楼表数据
+INSERT INTO teaching_buildings (building_name, campus_id) VALUES
+('第一教学楼', 1),
+('第二教学楼', 1),
+('实验楼', 2),
+('综合楼', 3);
+
+-- 教室表数据
+INSERT INTO classrooms (room_number, building_id, capacity, campus_id) VALUES
+('101', 1, 50, 1),
+('202', 1, 60, 1),
+('303', 2, 80, 1),
+('404', 3, 100, 2),
+('505', 4, 40, 3);
+
+-- 学生表数据
+INSERT INTO students (student_id, student_name, grade, semester, department, major, major_direction, class, campus_id) VALUES
+('S20230001', '张三', '2023级', '第一学期', '计算机学院', '计算机科学与技术', '软件开发', '计科1班', 1),
+('S20230002', '李四', '2023级', '第一学期', '计算机学院', '网络工程', '网络安全', '网工1班', 1),
+('S20220003', '王五', '2022级', '第二学期', '电子信息学院', '电子信息工程', '嵌入式系统', '电信1班', 2);
+
+-- 教师表数据
+INSERT INTO teachers (teacher_name, department, max_daily_hours, max_weekly_hours, max_morning_hours, max_afternoon_hours, campus_id) VALUES
+('张老师', '计算机学院', 4, 20, 3, 2, 1),
+('李老师', '电子信息学院', 3, 18, 2, 2, 2),
+('王老师', '计算机学院', 5, 25, 3, 3, 1);
+
+-- 班级表数据
+INSERT INTO class (class_name) VALUES
+('计科1班'),
+('网工1班'),
+('电信1班');
+
+-- 课程表数据
+INSERT INTO courses (course_year, course_term, course_name, course_type, course_characterist, course_week, credit_hours, is_experiment, is_sports, is_theory, is_computer, weekly_hours, priority) VALUES
+(2023, 1, '计算机基础', '公共基础课', '必修', '1-16周', 3.0, FALSE, FALSE, TRUE, FALSE, 3, 1),
+(2023, 1, 'C语言程序设计', '专业基础课', '必修', '1-18周', 4.0, TRUE, FALSE, TRUE, FALSE, 4, 2),
+(2022, 2, '电路分析', '专业基础课', '必修', '2-17周', 3.5, TRUE, FALSE, TRUE, FALSE, 3, 3);
+
+-- 教学班表数据
+INSERT INTO teaching_classes (course_id, teacher_id, classroom_id, classroom_size, class_id, start_section, is_consecutive, is_double_week, campus_id) VALUES
+(1, 1, 1, 50, 1, 1, TRUE, FALSE, 1),
+(2, 1, 2, 60, 1, 3, TRUE, TRUE, 1),
+(3, 2, 4, 80, 3, 5, FALSE, FALSE, 2);
+
+-- 排课策略表数据
+INSERT INTO scheduling_strategies (strategy_name, teacher_location_concentration, classroom_capacity_matching, time_constraint, special_course_display) VALUES
+('基础策略', TRUE, TRUE, TRUE, FALSE),
+('优先级策略', FALSE, TRUE, TRUE, TRUE);
+
+-- 排课记录表数据
+INSERT INTO scheduling_records (teaching_class_id, day_of_week, section, is_manual, is_success, reason) VALUES
+(1, 2, 1, FALSE, TRUE, NULL),
+(2, 3, 3, TRUE, TRUE, NULL),
+(3, 5, 5, FALSE, FALSE, '教室冲突');
+
+-- 用户登录表数据
+INSERT INTO user_login (username, password, user_role, related_id) VALUES
+('student001', '123456', '学生', 1),
+('teacher001', '654321', '教师', 1),
+('admin', 'admin123', '管理员', 0);
+
+-- 学生-课程关联表数据
+INSERT INTO Student_Course (student_id, course_id) VALUES
+('S20230001', 1),
+('S20230001', 2),
+('S20230002', 1);
+
+-- 教师-课程关联表数据
+INSERT INTO Teacher_Course (teacher_id, course_id) VALUES
+(1, 1),
+(1, 2),
+(2, 3);
+
+-- 排课策略-课程关联表数据
+INSERT INTO SchedulingStrategy_Course (strategy_id, course_id) VALUES
+(1, 1),
+(2, 2);
+
+-- 班级-课程关联表数据
+INSERT INTO Class_Course (class_id, course_id) VALUES
+(1, 1),
+(1, 2),
+(3, 3);
